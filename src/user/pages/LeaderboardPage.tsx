@@ -1,27 +1,76 @@
 import { useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { Trophy, Medal, Crown, Flame, Sparkles, Zap } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
+import { Trophy, Medal, Crown, Flame, Zap, Award } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { useLeaderboard, LeaderboardProfile } from '@/hooks/useLeaderboard';
 import { GameHeader } from '@/user/components/GameHeader';
 import { BottomTabBar } from '@/user/components/BottomTabBar';
 import { CharacterAvatar } from '@/user/components/CharacterAvatar';
 import { UserProfileModal } from '@/user/components/UserProfileModal';
+import { cn } from '@/lib/utils';
+
+const PARCHMENT_BG =
+  'bg-[radial-gradient(ellipse_at_top,#F6F2EA_0%,#E9E2D4_58%,#DFD6C5_100%)]';
 
 const LEAGUES = [
-  { name: 'Bronze', color: 'from-amber-600 to-amber-800', bgColor: 'bg-amber-500/10', textColor: 'text-amber-600', icon: Medal, minXp: 0 },
-  { name: 'Argent', color: 'from-gray-400 to-gray-600', bgColor: 'bg-gray-400/10', textColor: 'text-gray-500', icon: Medal, minXp: 1000 },
-  { name: 'Or', color: 'from-yellow-400 to-yellow-600', bgColor: 'bg-yellow-400/10', textColor: 'text-yellow-500', icon: Trophy, minXp: 5000 },
-  { name: 'Émeraude', color: 'from-emerald-400 to-emerald-600', bgColor: 'bg-emerald-400/10', textColor: 'text-emerald-500', icon: Trophy, minXp: 15000 },
-  { name: 'Diamant', color: 'from-blue-400 to-purple-600', bgColor: 'bg-blue-400/10', textColor: 'text-blue-500', icon: Crown, minXp: 30000 },
+  {
+    name: 'Bronze',
+    accent: '#9A6332',
+    badgeBg: 'bg-[#9A6332]/12',
+    badgeBorder: 'border-[#9A6332]/30',
+    iconColor: 'text-[#8C5628]',
+    icon: Medal,
+    minXp: 0,
+  },
+  {
+    name: 'Argent',
+    accent: '#64707D',
+    badgeBg: 'bg-[#64707D]/12',
+    badgeBorder: 'border-[#64707D]/30',
+    iconColor: 'text-[#55616E]',
+    icon: Medal,
+    minXp: 1000,
+  },
+  {
+    name: 'Or',
+    accent: '#B4882E',
+    badgeBg: 'bg-[#C9A34E]/18',
+    badgeBorder: 'border-[#B4882E]/40',
+    iconColor: 'text-[#9A711D]',
+    icon: Trophy,
+    minXp: 5000,
+  },
+  {
+    name: 'Émeraude',
+    accent: '#0F4D37',
+    badgeBg: 'bg-[#0F4D37]/12',
+    badgeBorder: 'border-[#0F4D37]/30',
+    iconColor: 'text-[#0F4D37]',
+    icon: Award,
+    minXp: 15000,
+  },
+  {
+    name: 'Diamant',
+    accent: '#2B5B78',
+    badgeBg: 'bg-[#2B5B78]/12',
+    badgeBorder: 'border-[#2B5B78]/30',
+    iconColor: 'text-[#244E68]',
+    icon: Crown,
+    minXp: 30000,
+  },
 ];
+
+const EDITORIAL_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
 export default function LeaderboardPage() {
   const { user } = useAuth();
+  const navigate = useNavigate();
+  const prefersReducedMotion = useReducedMotion();
   const { data: users = [], isLoading } = useLeaderboard();
   const [selectedLeague, setSelectedLeague] = useState('Bronze');
-  const [hoveredLeague, setHoveredLeague] = useState<string | null>(null);
   const [selectedUser, setSelectedUser] = useState<LeaderboardProfile | null>(null);
+  const [bannerVisible, setBannerVisible] = useState(true);
 
   const getUserLeague = (xp: number) => {
     for (let i = LEAGUES.length - 1; i >= 0; i--) {
@@ -30,354 +79,433 @@ export default function LeaderboardPage() {
     return LEAGUES[0];
   };
 
-  const filteredUsers = users.filter(u => {
+  const filteredUsers = users.filter((u) => {
     const league = getUserLeague(u.xp_total || 0);
     return league.name === selectedLeague;
   });
 
-  const currentUserRank = users.findIndex(u => u.user_id === user?.id) + 1;
-  const currentUser = users.find(u => u.user_id === user?.id);
+  const currentUserRank = users.findIndex((u) => u.user_id === user?.id) + 1;
+  const currentUser = users.find((u) => u.user_id === user?.id);
+  const currentUserLeague = currentUser ? getUserLeague(currentUser.xp_total || 0) : LEAGUES[0];
 
-  const getRankIcon = (rank: number) => {
-    if (rank === 1) return (
-      <motion.div
-        animate={{ rotate: [0, -10, 10, 0], scale: [1, 1.1, 1] }}
-        transition={{ duration: 2, repeat: Infinity }}
+  // Progress toward next league
+  const currentLeagueIndex = LEAGUES.findIndex((l) => l.name === currentUserLeague.name);
+  const nextLeague =
+    currentLeagueIndex >= 0 && currentLeagueIndex < LEAGUES.length - 1
+      ? LEAGUES[currentLeagueIndex + 1]
+      : null;
+  const userXp = currentUser?.xp_total || 0;
+  const leagueProgress = nextLeague
+    ? Math.min(
+        100,
+        Math.max(
+          0,
+          ((userXp - currentUserLeague.minXp) / (nextLeague.minXp - currentUserLeague.minXp)) * 100
+        )
+      )
+    : 100;
+
+  const headerOffset = bannerVisible ? 90 : 54;
+
+  const renderRankSeal = (rank: number, isCurrent: boolean) => {
+    if (rank === 1) {
+      return (
+        <div className="w-11 h-11 rounded-full bg-[radial-gradient(circle_at_35%_30%,#F2D58B_0%,#C99F4F_58%,#8E6822_100%)] border border-[#F7E5B7]/80 shadow-[0_4px_12px_-3px_rgba(120,86,20,0.5),inset_0_1px_2px_rgba(255,248,224,0.6)] flex items-center justify-center shrink-0">
+          <Crown className="h-5 w-5 text-[#2E1E06] stroke-[2.2]" />
+        </div>
+      );
+    }
+    if (rank === 2) {
+      return (
+        <div className="w-11 h-11 rounded-full bg-[radial-gradient(circle_at_35%_30%,#EFF1F3_0%,#B7BFC7_62%,#7D868F_100%)] border border-white/80 shadow-[0_4px_12px_-3px_rgba(60,70,80,0.38),inset_0_1px_2px_rgba(255,255,255,0.65)] flex items-center justify-center shrink-0">
+          <Medal className="h-5 w-5 text-[#2B333A] stroke-[2.1]" />
+        </div>
+      );
+    }
+    if (rank === 3) {
+      return (
+        <div className="w-11 h-11 rounded-full bg-[radial-gradient(circle_at_35%_30%,#E5B58A_0%,#B57742_62%,#7A481E_100%)] border border-[#F2D1AE]/70 shadow-[0_4px_12px_-3px_rgba(95,52,20,0.42),inset_0_1px_2px_rgba(255,232,205,0.55)] flex items-center justify-center shrink-0">
+          <Medal className="h-5 w-5 text-[#2D1808] stroke-[2.1]" />
+        </div>
+      );
+    }
+    return (
+      <div
+        className={cn(
+          'w-11 h-11 rounded-full flex items-center justify-center shrink-0 border',
+          isCurrent
+            ? 'bg-[#F2D58B]/14 border-[#E4C272]/45 text-[#F6E4B4]'
+            : 'bg-[#EDE5D5] border-stone-900/10 text-stone-700'
+        )}
       >
-        <Crown className="h-6 w-6 text-yellow-500" />
-      </motion.div>
+        <span
+          className="text-base font-semibold tabular-nums"
+          style={{ fontFamily: '"Playfair Display", Georgia, serif' }}
+        >
+          {rank}
+        </span>
+      </div>
     );
-    if (rank === 2) return (
-      <motion.div animate={{ y: [0, -2, 0] }} transition={{ duration: 1.5, repeat: Infinity }}>
-        <Medal className="h-6 w-6 text-gray-400" />
-      </motion.div>
-    );
-    if (rank === 3) return (
-      <motion.div animate={{ y: [0, -2, 0] }} transition={{ duration: 1.5, repeat: Infinity, delay: 0.2 }}>
-        <Medal className="h-6 w-6 text-amber-600" />
-      </motion.div>
-    );
-    return <span className="text-lg font-bold text-muted-foreground">{rank}</span>;
   };
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
+      <div className={cn('min-h-dvh flex items-center justify-center', PARCHMENT_BG)}>
         <motion.div
           animate={{ rotate: 360 }}
           transition={{ duration: 1, repeat: Infinity, ease: 'linear' }}
-          className="rounded-full h-12 w-12 border-b-2 border-primary"
+          className="rounded-full h-10 w-10 border-2 border-[#0F4D37]/20 border-t-[#0F4D37]"
         />
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-primary/5 to-background">
-      <GameHeader />
-      <div className="pb-28 overflow-y-auto" style={{ minHeight: 'calc(100vh - 70px)' }}>
+    <div className={cn('min-h-dvh flex flex-col', PARCHMENT_BG)}>
+      <GameHeader onBannerVisibilityChange={setBannerVisible} />
 
-      {/* Current User Card */}
-      {currentUser && (
-        <motion.div
-          initial={{ opacity: 0, y: -20, scale: 0.95 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          transition={{ type: 'spring', stiffness: 200, damping: 20 }}
-          className="mx-4 mt-20 mb-6"
+      <div
+        className="flex-1 w-full max-w-[760px] mx-auto px-4 sm:px-6 pb-28 overflow-y-auto transition-[padding] duration-300"
+        style={{ paddingTop: headerOffset + 18 }}
+      >
+        {/* Editorial Page Title */}
+        <motion.header
+          initial={prefersReducedMotion ? { opacity: 1 } : { opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.4, ease: EDITORIAL_EASE }}
+          className="flex items-end justify-between mb-4 px-0.5"
         >
-          <motion.div 
-            whileHover={{ scale: 1.02, y: -2 }}
-            whileTap={{ scale: 0.98 }}
-            onClick={() => setSelectedUser(currentUser)}
-            className={`bg-gradient-to-r ${getUserLeague(currentUser.xp_total || 0).color} rounded-3xl p-5 text-white relative overflow-hidden shadow-2xl cursor-pointer`}
+          <div>
+            <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#8E6A28]">
+              Registre Koyi
+            </p>
+            <h1
+              className="text-2xl sm:text-[28px] font-semibold text-stone-900 leading-tight"
+              style={{ fontFamily: '"Playfair Display", Georgia, serif' }}
+            >
+              Classement
+            </h1>
+          </div>
+          <p className="text-xs font-medium text-stone-600 tabular-nums">
+            {users.length} lecteur{users.length > 1 ? 's' : ''}
+          </p>
+        </motion.header>
+
+        {/* Current User Collector Plaque (CSS selector 1) */}
+        {currentUser && (
+          <motion.div
+            initial={prefersReducedMotion ? { opacity: 1 } : { opacity: 0, y: 14, scale: 0.985 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            transition={{ duration: 0.48, ease: EDITORIAL_EASE }}
+            className="mb-5"
           >
-            {/* Animated background effects */}
             <motion.div
-              animate={{
-                opacity: [0.05, 0.15, 0.05],
-                scale: [1, 1.3, 1],
-                rotate: [0, 180, 360],
-              }}
-              transition={{ duration: 10, repeat: Infinity }}
-              className="absolute top-0 right-0 opacity-10"
+              whileHover={prefersReducedMotion ? undefined : { y: -2 }}
+              whileTap={prefersReducedMotion ? undefined : { scale: 0.99 }}
+              transition={{ duration: 0.2, ease: EDITORIAL_EASE }}
+              onClick={() => navigate('/app/profile')}
+              className="group relative overflow-hidden rounded-[18px] bg-gradient-to-br from-[#0F4331] via-[#0D3628] to-[#08241A] p-4 sm:p-5 text-[#FAF3E1] shadow-[0_18px_34px_-16px_rgba(10,30,22,0.58),inset_0_1px_0_rgba(242,213,139,0.28)] cursor-pointer border border-[#C9A34E]/45"
             >
-              {(() => {
-                const LeagueIcon = getUserLeague(currentUser.xp_total || 0).icon;
-                return <LeagueIcon className="w-32 h-32" />;
-              })()}
-            </motion.div>
-            
-            <motion.div 
-              initial={{ x: -20, opacity: 0 }}
-              animate={{ x: 0, opacity: 1 }}
-              transition={{ delay: 0.2 }}
-              className="flex items-center gap-4 relative z-10"
-            >
-              <motion.div 
-                whileHover={{ scale: 1.1, rotate: 5 }}
-                className="relative"
-              >
+              {/* Double antique gold inner frame rule */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-[6px] rounded-[13px] border border-[#D9B462]/25"
+              />
+
+              {/* Subtle diagonal gold foil sheen sweep on entry & hover */}
+              {!prefersReducedMotion && (
                 <motion.div
-                  animate={{ rotate: 360 }}
-                  transition={{ duration: 8, repeat: Infinity, ease: 'linear' }}
-                  className="absolute -inset-1 rounded-full border-2 border-white/30 border-dashed"
+                  aria-hidden="true"
+                  initial={{ x: '-130%' }}
+                  animate={{ x: '230%' }}
+                  transition={{ duration: 1.35, delay: 0.25, ease: [0.22, 1, 0.36, 1] }}
+                  className="pointer-events-none absolute inset-y-0 w-28 -skew-x-12 bg-gradient-to-r from-transparent via-[#F5D98E]/18 to-transparent"
                 />
-                <CharacterAvatar 
-                  avatarId={currentUser.avatar_url}
-                  fallbackName={currentUser.display_name}
-                  size="xl"
-                  className="border-3 border-white shadow-lg"
-                />
-              </motion.div>
-              <div className="flex-1">
-                <p className="font-bold text-lg">{currentUser.display_name || 'Vous'}</p>
-                <div className="flex items-center gap-2">
-                  <motion.span 
-                    className="bg-white/20 px-2 py-0.5 rounded-full text-xs"
-                    animate={{ scale: [1, 1.05, 1] }}
-                    transition={{ duration: 2, repeat: Infinity }}
+              )}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-y-0 left-0 w-24 -skew-x-12 bg-gradient-to-r from-transparent via-[#F5D98E]/12 to-transparent -translate-x-full group-hover:translate-x-[520%] transition-transform duration-700 ease-out"
+              />
+
+              <div className="relative z-10 flex items-center gap-3.5 sm:gap-4">
+                {/* Gold-framed avatar */}
+                <div className="relative p-[2px] rounded-full bg-gradient-to-br from-[#F2D58B] via-[#C9A34E] to-[#7C5B1D] shadow-[0_6px_14px_rgba(0,0,0,0.35)] shrink-0">
+                  <CharacterAvatar
+                    avatarId={currentUser.avatar_url}
+                    fallbackName={currentUser.display_name}
+                    size="xl"
+                    className="border-2 border-[#0D3527]"
+                  />
+                </div>
+
+                {/* User info */}
+                <div className="flex-1 min-w-0">
+                  <p
+                    className="font-semibold text-lg sm:text-xl text-[#FCF5E3] truncate leading-snug"
+                    style={{ fontFamily: '"Playfair Display", Georgia, serif' }}
                   >
-                    Rang #{currentUserRank}
-                  </motion.span>
-                  <span className="text-white/80 text-sm">
-                    {getUserLeague(currentUser.xp_total || 0).name}
-                  </span>
+                    {currentUser.display_name || 'Vous'}
+                  </p>
+                  <div className="flex items-center gap-2 mt-1 flex-wrap">
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#E4C272]/18 border border-[#E4C272]/40 text-[11px] font-semibold text-[#F4D992] tabular-nums">
+                      Rang #{currentUserRank}
+                    </span>
+                    <span className="text-xs text-[#E4D9BE]/80">
+                      Ligue {currentUserLeague.name}
+                    </span>
+                  </div>
+                </div>
+
+                {/* XP readout */}
+                <div className="text-right shrink-0">
+                  <div className="flex items-center gap-1 justify-end text-[#F2D58B]">
+                    <Zap className="w-4 h-4 shrink-0" fill="currentColor" />
+                    <p className="text-xl sm:text-2xl font-bold tracking-tight tabular-nums text-[#FCF5E3]">
+                      {userXp.toLocaleString()}
+                    </p>
+                  </div>
+                  <p className="text-[11px] uppercase tracking-[0.1em] text-[#D9C79B]/80">
+                    XP Total
+                  </p>
                 </div>
               </div>
-              <motion.div 
-                initial={{ scale: 0 }}
-                animate={{ scale: 1 }}
-                transition={{ delay: 0.3, type: 'spring' }}
-                className="text-right"
-              >
-                <div className="flex items-center gap-1 justify-end">
-                  <Zap className="w-5 h-5" />
-                  <p className="text-2xl font-bold">{(currentUser.xp_total || 0).toLocaleString()}</p>
+
+              {/* Hairline gold league progression rule */}
+              {nextLeague && (
+                <div className="relative z-10 mt-4 pt-3 border-t border-[#D9B462]/20">
+                  <div className="flex items-center justify-between text-[11px] text-[#E4D8B8]/80 mb-1.5">
+                    <span>Cap vers {nextLeague.name}</span>
+                    <span className="tabular-nums font-medium text-[#F4D992]">
+                      {userXp.toLocaleString()} / {nextLeague.minXp.toLocaleString()} XP
+                    </span>
+                  </div>
+                  <div className="h-[3px] w-full rounded-full bg-black/30 overflow-hidden">
+                    <motion.div
+                      initial={prefersReducedMotion ? { scaleX: leagueProgress / 100 } : { scaleX: 0 }}
+                      animate={{ scaleX: leagueProgress / 100 }}
+                      transition={{ duration: 0.75, delay: 0.2, ease: EDITORIAL_EASE }}
+                      style={{ transformOrigin: 'left center' }}
+                      className="h-full w-full bg-gradient-to-r from-[#C9A34E] via-[#F2D58B] to-[#D9B462] rounded-full"
+                    />
+                  </div>
                 </div>
-                <p className="text-sm text-white/80">XP Total</p>
-              </motion.div>
+              )}
             </motion.div>
           </motion.div>
-        </motion.div>
-      )}
+        )}
 
-      {/* League Tabs with Horizontal Scroll */}
-      <div className="mb-6">
-        <motion.div 
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="flex gap-3 overflow-x-auto px-4 pb-3 snap-x snap-mandatory scroll-smooth"
-          style={{ scrollbarWidth: 'none', msOverflowStyle: 'none', WebkitOverflowScrolling: 'touch' }}
-        >
-          {LEAGUES.map((league, index) => (
-            <motion.button
-              key={league.name}
-              initial={{ opacity: 0, scale: 0.8, y: 20 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              transition={{ delay: index * 0.08, type: 'spring' }}
-              whileHover={{ scale: 1.05, y: -2 }}
-              whileTap={{ scale: 0.95 }}
-              onHoverStart={() => setHoveredLeague(league.name)}
-              onHoverEnd={() => setHoveredLeague(null)}
-              onClick={() => setSelectedLeague(league.name)}
-              className={`flex-shrink-0 snap-center px-5 py-3 rounded-2xl text-base font-semibold transition-all flex items-center gap-2.5 relative overflow-hidden min-w-fit ${
-                selectedLeague === league.name
-                  ? `bg-gradient-to-r ${league.color} text-white shadow-lg`
-                  : `${league.bgColor} ${league.textColor} hover:shadow-md`
-              }`}
-            >
-              <motion.div
-                animate={hoveredLeague === league.name || selectedLeague === league.name ? {
-                  rotate: [0, -15, 15, -15, 0],
-                  scale: [1, 1.3, 1],
-                } : {}}
-                transition={{ duration: 0.6 }}
-              >
-                <league.icon className="h-5 w-5 flex-shrink-0" />
-              </motion.div>
-              <span className="whitespace-nowrap">{league.name}</span>
-              
-              {/* Sparkle effect */}
-              <AnimatePresence>
-                {(hoveredLeague === league.name || selectedLeague === league.name) && (
-                  <>
-                    <motion.div
-                      initial={{ opacity: 0, scale: 0, x: -10 }}
-                      animate={{ opacity: 1, scale: 1, x: 0 }}
-                      exit={{ opacity: 0, scale: 0 }}
-                      className="absolute -top-1 -right-1"
-                    >
-                      <Sparkles className="h-4 w-4 text-yellow-400" />
-                    </motion.div>
-                    <motion.div
-                      initial={{ opacity: 0 }}
-                      animate={{ opacity: [0, 0.5, 0] }}
-                      exit={{ opacity: 0 }}
-                      transition={{ duration: 1, repeat: Infinity }}
-                      className="absolute inset-0 bg-white/20 rounded-2xl"
-                    />
-                  </>
-                )}
-              </AnimatePresence>
-            </motion.button>
-          ))}
-        </motion.div>
-      </div>
-
-      {/* Leaderboard List */}
-      <div className="px-4 space-y-3">
-        <AnimatePresence mode="wait">
-          {filteredUsers.length === 0 ? (
-            <motion.div
-              key="empty"
-              initial={{ opacity: 0, scale: 0.9 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.9 }}
-              className="text-center py-16"
-            >
-              <motion.div
-                animate={{ 
-                  y: [0, -15, 0],
-                  rotate: [0, 10, -10, 0]
-                }}
-                transition={{ duration: 3, repeat: Infinity }}
-                className="relative inline-block"
-              >
-                <Trophy className="h-20 w-20 mx-auto text-muted-foreground mb-4" />
-                <motion.div
-                  animate={{ scale: [0, 1.5, 0], opacity: [0, 1, 0] }}
-                  transition={{ duration: 2, repeat: Infinity }}
-                  className="absolute -top-2 -right-2"
+        {/* League Tabs Ledger Strip (CSS selector 4 & 2) */}
+        <div className="mb-5">
+          <div
+            className="flex items-center gap-1.5 overflow-x-auto p-1.5 rounded-2xl bg-[#F9F4EA]/85 backdrop-blur-sm border border-[#0F4D37]/12 shadow-[0_6px_18px_-14px_rgba(24,18,10,0.28)] snap-x snap-mandatory scroll-smooth"
+            style={{ scrollbarWidth: 'none', msOverflowStyle: 'none', WebkitOverflowScrolling: 'touch' }}
+          >
+            {LEAGUES.map((league, index) => {
+              const isSelected = selectedLeague === league.name;
+              const LeagueIcon = league.icon;
+              return (
+                <motion.button
+                  key={league.name}
+                  type="button"
+                  initial={prefersReducedMotion ? { opacity: 1 } : { opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: index * 0.04, duration: 0.35, ease: EDITORIAL_EASE }}
+                  whileTap={prefersReducedMotion ? undefined : { scale: 0.97 }}
+                  onClick={() => setSelectedLeague(league.name)}
+                  className={cn(
+                    'relative flex-1 min-w-fit shrink-0 snap-center px-3.5 sm:px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-colors duration-200 flex items-center justify-center gap-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0F4D37]/30',
+                    isSelected
+                      ? 'text-[#F8E7B9]'
+                      : 'text-stone-700 hover:text-[#0F4D37] hover:bg-[#0F4D37]/[0.05]'
+                  )}
                 >
-                  <Sparkles className="h-6 w-6 text-yellow-400" />
-                </motion.div>
-              </motion.div>
-              <h3 className="text-lg font-semibold text-foreground mb-2">
-                Aucun joueur dans cette ligue
-              </h3>
-              <p className="text-muted-foreground">
-                Soyez le premier à atteindre ce niveau!
-              </p>
-            </motion.div>
-          ) : (
-            <motion.div
-              key={selectedLeague}
-              initial={{ opacity: 0, x: 30 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: -30 }}
-              className="space-y-3"
-            >
-              {filteredUsers.map((leaderUser, index) => {
-                const globalRank = users.findIndex(u => u.id === leaderUser.id) + 1;
-                const isCurrentUser = leaderUser.user_id === user?.id;
-                const userLeague = getUserLeague(leaderUser.xp_total || 0);
-                
-                return (
-                  <motion.div
-                    key={leaderUser.id}
-                    initial={{ opacity: 0, x: -30, y: 20 }}
-                    animate={{ opacity: 1, x: 0, y: 0 }}
-                    transition={{ delay: index * 0.06, type: 'spring', stiffness: 150 }}
-                    whileHover={{ 
-                      scale: 1.02, 
-                      x: 8,
-                      transition: { duration: 0.2 }
-                    }}
-                    whileTap={{ scale: 0.98 }}
-                    onClick={() => setSelectedUser(leaderUser)}
-                    className={`flex items-center gap-4 p-4 rounded-2xl transition-all cursor-pointer relative overflow-hidden ${
-                      isCurrentUser 
-                        ? `bg-gradient-to-r ${userLeague.color} text-white shadow-xl` 
-                        : 'bg-card border border-border hover:bg-accent/50 hover:shadow-lg hover:border-primary/20'
-                    }`}
-                  >
-                    {/* Rank badge */}
-                    <motion.div 
-                      className={`w-12 h-12 rounded-xl flex items-center justify-center ${
-                        isCurrentUser ? 'bg-white/20' : globalRank <= 3 ? userLeague.bgColor : 'bg-muted'
-                      }`}
-                      animate={globalRank <= 3 ? {
-                        boxShadow: ['0 0 0 0 rgba(var(--primary), 0)', '0 0 20px 5px rgba(var(--primary), 0.3)', '0 0 0 0 rgba(var(--primary), 0)'],
-                      } : {}}
-                      transition={{ duration: 2, repeat: Infinity }}
-                    >
-                      {getRankIcon(globalRank)}
-                    </motion.div>
-
-                    {/* Avatar */}
-                    <motion.div
-                      whileHover={{ scale: 1.1, rotate: 5 }}
-                      className="relative"
-                    >
-                      <CharacterAvatar 
-                        avatarId={leaderUser.avatar_url}
-                        fallbackName={leaderUser.display_name}
-                        size="lg"
-                        className={isCurrentUser ? 'border-2 border-white' : 'border-2 border-transparent'}
-                      />
-                      {globalRank <= 3 && (
-                        <motion.div
-                          animate={{ scale: [1, 1.2, 1] }}
-                          transition={{ duration: 1.5, repeat: Infinity }}
-                          className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-yellow-400 flex items-center justify-center"
-                        >
-                          <span className="text-xs font-bold text-yellow-900">#{globalRank}</span>
-                        </motion.div>
+                  {/* Smooth sliding emerald-leather bookmark plaque */}
+                  {isSelected && (
+                    <motion.span
+                      layoutId="activeLeagueFolio"
+                      transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+                      className="absolute inset-0 rounded-xl bg-gradient-to-b from-[#12513A] to-[#0D3828] border border-[#C9A34E]/55 shadow-[0_6px_14px_-6px_rgba(12,42,30,0.6),inset_0_1px_0_rgba(242,213,139,0.3)]"
+                    />
+                  )}
+                  <span className="relative z-10 flex items-center gap-1.5">
+                    <LeagueIcon
+                      className={cn(
+                        'h-4 w-4 shrink-0 transition-colors duration-200',
+                        isSelected ? 'text-[#F2D58B]' : league.iconColor
                       )}
-                    </motion.div>
+                    />
+                    <span className="whitespace-nowrap tracking-[0.01em]">{league.name}</span>
+                  </span>
+                </motion.button>
+              );
+            })}
+          </div>
+        </div>
 
-                    {/* Info */}
-                    <div className="flex-1 min-w-0">
-                      <p className={`font-bold text-base truncate ${isCurrentUser ? 'text-white' : 'text-foreground'}`}>
-                        {leaderUser.display_name || 'Anonyme'}
-                        {isCurrentUser && (
-                          <motion.span 
-                            initial={{ opacity: 0, x: -10 }}
-                            animate={{ opacity: 1, x: 0 }}
-                            className="ml-2 text-white/80 text-sm font-normal"
-                          >
-                            (Vous)
-                          </motion.span>
-                        )}
-                      </p>
-                      <div className={`flex items-center gap-3 text-sm ${isCurrentUser ? 'text-white/80' : 'text-muted-foreground'}`}>
-                        <motion.span 
-                          className="flex items-center gap-1"
-                          whileHover={{ scale: 1.1 }}
-                        >
-                          <Flame className="h-4 w-4 text-orange-500" />
-                          {leaderUser.current_streak || 0} jours
-                        </motion.span>
-                        <span className="text-xs font-mono opacity-60">
-                          #{leaderUser.friend_code?.slice(0, 4) || '...'}
-                        </span>
-                      </div>
-                    </div>
+        {/* Leaderboard Folio Rows (CSS selector 3) */}
+        <div className="space-y-2.5">
+          <AnimatePresence mode="wait">
+            {filteredUsers.length === 0 ? (
+              <motion.div
+                key={`empty-${selectedLeague}`}
+                initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -8 }}
+                transition={{ duration: 0.3, ease: EDITORIAL_EASE }}
+                className="rounded-2xl bg-[#FAF6EC]/90 border border-[#0F4D37]/12 px-6 py-12 text-center shadow-[0_8px_22px_-16px_rgba(24,18,10,0.25)]"
+              >
+                <div className="w-14 h-14 mx-auto mb-4 rounded-full bg-[#EFE7D5] border border-[#C9A34E]/40 flex items-center justify-center">
+                  <Trophy className="h-7 w-7 text-[#9A711D] stroke-[1.7]" />
+                </div>
+                <h3
+                  className="text-lg font-semibold text-stone-900 mb-1.5"
+                  style={{ fontFamily: '"Playfair Display", Georgia, serif' }}
+                >
+                  Page vierge en ligue {selectedLeague}
+                </h3>
+                <p className="text-sm text-stone-600 max-w-xs mx-auto leading-relaxed">
+                  Soyez le premier à inscrire votre nom dans cette section du registre.
+                </p>
+              </motion.div>
+            ) : (
+              <motion.div
+                key={selectedLeague}
+                initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -8 }}
+                transition={{ duration: 0.28, ease: EDITORIAL_EASE }}
+                className="space-y-2.5"
+              >
+                {filteredUsers.map((leaderUser, index) => {
+                  const globalRank = users.findIndex((u) => u.id === leaderUser.id) + 1;
+                  const isCurrentUser = leaderUser.user_id === user?.id;
 
-                    {/* XP */}
-                    <motion.div 
-                      className="text-right"
-                      initial={{ scale: 0.8 }}
-                      animate={{ scale: 1 }}
-                      transition={{ delay: index * 0.06 + 0.1 }}
+                  return (
+                    <motion.div
+                      key={leaderUser.id}
+                      initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 12 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{
+                        delay: Math.min(index * 0.045, 0.35),
+                        duration: 0.36,
+                        ease: EDITORIAL_EASE,
+                      }}
+                      whileHover={prefersReducedMotion ? undefined : { x: 3 }}
+                      whileTap={prefersReducedMotion ? undefined : { scale: 0.99 }}
+                      onClick={() => (isCurrentUser ? navigate('/app/profile') : setSelectedUser(leaderUser))}
+                      className={cn(
+                        'relative flex items-center gap-3.5 sm:gap-4 p-3.5 sm:p-4 rounded-2xl transition-all duration-200 cursor-pointer overflow-hidden',
+                        isCurrentUser
+                          ? 'bg-gradient-to-r from-[#0F4331] to-[#0B3023] text-[#FAF3E1] border border-[#C9A34E]/55 shadow-[0_12px_24px_-14px_rgba(12,35,24,0.6)]'
+                          : 'bg-[#FBF7EE]/95 border border-[#0F4D37]/12 hover:border-[#C9A34E]/55 shadow-[0_6px_18px_-14px_rgba(24,18,10,0.28)] hover:shadow-[0_10px_22px_-12px_rgba(24,18,10,0.32)]'
+                      )}
                     >
-                      <motion.div 
-                        className={`flex items-center gap-1 justify-end ${isCurrentUser ? 'text-white' : 'text-primary'}`}
-                        whileHover={{ scale: 1.1 }}
-                      >
-                        <Zap className="w-4 h-4" />
-                        <span className="font-bold text-lg">
-                          {(leaderUser.xp_total || 0).toLocaleString()}
-                        </span>
-                      </motion.div>
-                      <p className={`text-xs ${isCurrentUser ? 'text-white/70' : 'text-muted-foreground'}`}>XP</p>
+                      {/* Subtle left gold spine accent for Top 3 */}
+                      {globalRank <= 3 && !isCurrentUser && (
+                        <span
+                          aria-hidden="true"
+                          className={cn(
+                            'absolute inset-y-2.5 left-0 w-[3px] rounded-r-full',
+                            globalRank === 1 && 'bg-gradient-to-b from-[#E8C97A] to-[#9E7524]',
+                            globalRank === 2 && 'bg-gradient-to-b from-[#CDD3D9] to-[#7D868F]',
+                            globalRank === 3 && 'bg-gradient-to-b from-[#DFA878] to-[#8C5628]'
+                          )}
+                        />
+                      )}
+
+                      {/* Rank medallion */}
+                      {renderRankSeal(globalRank, isCurrentUser)}
+
+                      {/* Avatar */}
+                      <div className="shrink-0">
+                        <CharacterAvatar
+                          avatarId={leaderUser.avatar_url}
+                          fallbackName={leaderUser.display_name}
+                          size="lg"
+                          className={cn(
+                            'border',
+                            isCurrentUser ? 'border-[#E4C272]/65' : 'border-stone-900/10'
+                          )}
+                        />
+                      </div>
+
+                      {/* Name & streak */}
+                      <div className="flex-1 min-w-0">
+                        <p
+                          className={cn(
+                            'font-semibold text-[15px] sm:text-base truncate leading-snug',
+                            isCurrentUser ? 'text-[#FCF5E3]' : 'text-stone-900'
+                          )}
+                          style={{ fontFamily: '"Playfair Display", Georgia, serif' }}
+                        >
+                          {leaderUser.display_name || 'Anonyme'}
+                          {isCurrentUser && (
+                            <span
+                              className="ml-2 text-xs font-sans font-medium text-[#E8C97A]"
+                              style={{ fontFamily: '"Plus Jakarta Sans", sans-serif' }}
+                            >
+                              (Vous)
+                            </span>
+                          )}
+                        </p>
+                        <div
+                          className={cn(
+                            'flex items-center gap-2.5 text-xs mt-0.5',
+                            isCurrentUser ? 'text-[#E3D7B7]/80' : 'text-stone-600'
+                          )}
+                        >
+                          <span className="inline-flex items-center gap-1 tabular-nums">
+                            <Flame
+                              className={cn(
+                                'h-3.5 w-3.5',
+                                isCurrentUser ? 'text-[#F2C36B]' : 'text-[#B8771E]'
+                              )}
+                              fill="currentColor"
+                            />
+                            {leaderUser.current_streak || 0} j
+                          </span>
+                          <span aria-hidden="true" className="opacity-40">
+                            ·
+                          </span>
+                          <span className="font-mono text-[11px] opacity-70 tabular-nums">
+                            #{leaderUser.friend_code?.slice(0, 4) || '—'}
+                          </span>
+                        </div>
+                      </div>
+
+                      {/* XP */}
+                      <div className="text-right shrink-0">
+                        <div
+                          className={cn(
+                            'flex items-center gap-1 justify-end',
+                            isCurrentUser ? 'text-[#F2D58B]' : 'text-[#0F4D37]'
+                          )}
+                        >
+                          <Zap className="w-3.5 h-3.5 shrink-0" fill="currentColor" />
+                          <span
+                            className={cn(
+                              'font-bold text-base sm:text-[17px] tabular-nums',
+                              isCurrentUser ? 'text-[#FCF5E3]' : 'text-stone-900'
+                            )}
+                          >
+                            {(leaderUser.xp_total || 0).toLocaleString()}
+                          </span>
+                        </div>
+                        <p
+                          className={cn(
+                            'text-[10px] font-semibold uppercase tracking-[0.08em]',
+                            isCurrentUser ? 'text-[#D9C79B]/80' : 'text-stone-500'
+                          )}
+                        >
+                          XP
+                        </p>
+                      </div>
                     </motion.div>
-                  </motion.div>
-                );
-              })}
-            </motion.div>
-          )}
-        </AnimatePresence>
+                  );
+                })}
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
       </div>
 

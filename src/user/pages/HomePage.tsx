@@ -75,64 +75,40 @@ export default function HomePage() {
 
   if (loading || !isReady) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gradient-to-b from-emerald-50 to-green-100">
-        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+      <div className="min-h-dvh flex items-center justify-center bg-[radial-gradient(ellipse_at_top,#F6F2EA_0%,#E9E2D4_58%,#DFD6C5_100%)]">
+        <Loader2 className="w-8 h-8 animate-spin text-[#0F4D37]" />
       </div>
     );
   }
 
-  // Calculate header height based on banner visibility
-  const headerHeight = bannerVisible ? 130 : 70;
+  // Match exact refined GameHeader height (MotivationalBanner ~35px + header row ~53px)
+  const headerHeight = bannerVisible ? 90 : 54;
 
   return (
-    <div className="min-h-screen bg-background flex flex-col relative overflow-hidden">
-      {/* Parallax Background */}
-      <div 
-        className="fixed inset-0 pointer-events-none z-0"
-        style={{
-          transform: `translateY(${scrollY * 0.3}px)`,
-        }}
-      >
-        <div className="absolute inset-0 bg-gradient-to-b from-emerald-100/50 via-green-50/30 to-transparent" />
-        <div 
-          className="absolute top-20 left-10 w-32 h-32 rounded-full bg-primary/10 blur-3xl"
-          style={{ transform: `translateY(${scrollY * 0.2}px)` }}
-        />
-        <div 
-          className="absolute top-40 right-10 w-40 h-40 rounded-full bg-accent/10 blur-3xl"
-          style={{ transform: `translateY(${scrollY * 0.15}px)` }}
-        />
-        <div 
-          className="absolute bottom-40 left-1/2 w-60 h-60 rounded-full bg-emerald-200/20 blur-3xl"
-          style={{ transform: `translateX(-50%) translateY(${scrollY * 0.1}px)` }}
-        />
-      </div>
-
+    <div className="h-dvh max-h-dvh bg-[radial-gradient(ellipse_at_top,#F6F2EA_0%,#E9E2D4_58%,#DFD6C5_100%)] flex flex-col relative overflow-hidden">
       <GameHeader onBannerVisibilityChange={setBannerVisible} />
-      
-      {/* Daily Bonus Banner */}
+
+      {/* Daily Bonus Banner (takes 0px when hidden/inactive) */}
       {!dailyBonusDismissed && (
-        <div className="relative z-20" style={{ marginTop: headerHeight }}>
+        <div className="relative z-20 shrink-0" style={{ marginTop: headerHeight }}>
           <DailyBonusBanner onDismiss={() => setDailyBonusDismissed(true)} />
         </div>
       )}
-      
-      {/* Main content area with proper scroll */}
-      <div 
+
+      {/* Main content area — fills all remaining height seamlessly down to BottomTabBar */}
+      <div
         ref={scrollRef}
         onScroll={handleScroll}
-        className="flex-1 overflow-y-auto relative z-10"
-        style={{ 
+        className="flex-1 min-h-0 overflow-hidden relative z-10 w-full"
+        style={{
           marginTop: dailyBonusDismissed ? headerHeight : 0,
-          marginBottom: 70,
-          height: `calc(100vh - ${headerHeight}px - 70px${!dailyBonusDismissed ? ' - 80px' : ''})`
         }}
       >
         <Stairway />
       </div>
-      
+
       <BottomTabBar />
-      
+
       {/* Daily Streak Modal */}
       <StreakModal
         isOpen={shouldShowModal && !streakLoading}

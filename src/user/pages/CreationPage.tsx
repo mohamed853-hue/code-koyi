@@ -92,6 +92,7 @@ export default function CreationPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [languageFilter, setLanguageFilter] = useState<string>('all');
   const [showFilterModal, setShowFilterModal] = useState(false);
+  const [bannerVisible, setBannerVisible] = useState(true);
 
   // Course detail modal
   const [selectedCourse, setSelectedCourse] = useState<Course | null>(null);
@@ -877,14 +878,24 @@ const addLesson = () => {
     </motion.div>
   );
 
+  const headerOffset = bannerVisible ? 90 : 54;
+
   return (
-    <div className="min-h-screen bg-background pb-24">
-      <GameHeader />
+    <div className="min-h-dvh bg-[radial-gradient(ellipse_at_top,#F6F2EA_0%,#E9E2D4_58%,#DFD6C5_100%)] pb-24">
+      <GameHeader onBannerVisibilityChange={setBannerVisible} />
 
       {/* Header with Add Button */}
-      <div className="sticky top-0 z-20 bg-background/95 backdrop-blur-sm border-b border-border px-4 py-3">
+      <div
+        className="sticky z-20 bg-[#F6F2EA]/92 backdrop-blur-md border-b border-[#0F4D37]/12 px-4 py-3 transition-[top,margin] duration-300"
+        style={{ top: headerOffset, marginTop: headerOffset }}
+      >
         <div className="flex items-center justify-between mb-3">
-          <h1 className="text-xl font-bold text-foreground">Création</h1>
+          <h1
+            className="text-xl font-semibold text-stone-900"
+            style={{ fontFamily: '"Playfair Display", Georgia, serif' }}
+          >
+            Création
+          </h1>
           <motion.button
             whileHover={{ scale: 1.1, rotate: 90 }}
             whileTap={{ scale: 0.9 }}

@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Flame, X, Zap, Trophy } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import iakoHappy from '@/assets/iako-happy.png';
 
 interface StreakModalProps {
@@ -27,6 +27,12 @@ export function StreakModal({ isOpen, onClose, currentStreak, longestStreak, isN
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent className="max-w-sm border-0 bg-transparent shadow-none">
+        <DialogTitle className="sr-only">
+          {currentStreak === 1 ? 'Tu as commencé une série !' : `Série en cours : ${currentStreak} jours`}
+        </DialogTitle>
+        <DialogDescription className="sr-only">
+          Votre série actuelle est de {currentStreak} jour{currentStreak > 1 ? 's' : ''} et votre record est de {longestStreak} jour{longestStreak > 1 ? 's' : ''}.
+        </DialogDescription>
         <motion.div
           initial={{ scale: 0.8, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}

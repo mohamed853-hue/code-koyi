@@ -21,36 +21,49 @@ export function BottomTabBar() {
   };
 
   return (
-    <div className="fixed bottom-0 left-0 right-0 z-50 pb-safe">
+    <div className="fixed bottom-0 left-0 right-0 z-50 pb-safe bg-[#0D3527] border-t border-[#C9A34E]/40 shadow-[0_-10px_28px_-12px_rgba(8,22,16,0.5)]">
       <motion.nav
-        initial={{ y: 100 }}
+        initial={{ y: 80 }}
         animate={{ y: 0 }}
-        className="flex items-center justify-around bg-background/90 backdrop-blur-xl border-t border-border py-2 px-2"
+        transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+        className="max-w-[920px] mx-auto flex items-center justify-around py-1.5 px-2"
       >
         {tabs.map((tab) => {
           const active = isActive(tab.path);
           return (
-            <motion.button
+            <button
               key={tab.id}
+              type="button"
               onClick={() => navigate(tab.path)}
-              whileTap={{ scale: 0.9 }}
               className={cn(
-                'flex flex-col items-center gap-0.5 px-3 py-2 rounded-xl transition-all duration-300 min-w-[56px]',
+                'relative flex flex-col items-center justify-center gap-0.5 px-3 py-1.5 rounded-lg transition-colors duration-150 min-w-[56px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#E8C97A]/60',
                 active
-                  ? 'text-primary'
-                  : 'text-muted-foreground hover:text-foreground'
+                  ? 'text-[#F2D58B]'
+                  : 'text-[#DDD6C3]/65 hover:text-[#F5EBD0]'
               )}
             >
               {active && (
                 <motion.div
-                  layoutId="activeTab"
-                  className="absolute -top-0 w-8 h-1 bg-primary rounded-full"
-                  transition={{ type: "spring", stiffness: 500, damping: 30 }}
+                  layoutId="activeTabGold"
+                  className="absolute -top-1.5 w-8 h-[2px] bg-gradient-to-r from-[#C9A34E]/60 via-[#F2D58B] to-[#C9A34E]/60 rounded-full"
+                  transition={{ type: 'spring', stiffness: 460, damping: 32 }}
                 />
               )}
-              <tab.icon className={cn("w-5 h-5", active && "text-primary")} />
-              <span className="text-[10px] font-medium">{tab.label}</span>
-            </motion.button>
+              <tab.icon
+                className={cn(
+                  'w-5 h-5 transition-transform duration-150',
+                  active && 'scale-105 text-[#F2D58B]'
+                )}
+              />
+              <span
+                className={cn(
+                  'text-[10px] tracking-[0.02em] whitespace-nowrap',
+                  active ? 'font-bold text-[#F7E6B6]' : 'font-medium'
+                )}
+              >
+                {tab.label}
+              </span>
+            </button>
           );
         })}
       </motion.nav>

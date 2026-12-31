@@ -15,6 +15,7 @@ interface CoursesListProps {
 export default function CoursesList({ onEditLesson }: CoursesListProps) {
   const { data: courses, isLoading, error } = useCourses();
   const deleteCourse = useDeleteCourse();
+  const duplicateCourse = useDuplicateCourse();
   const [expandedCourse, setExpandedCourse] = useState<string | null>(null);
 
   if (isLoading) {
@@ -46,8 +47,6 @@ export default function CoursesList({ onEditLesson }: CoursesListProps) {
       </Card>
     );
   }
-
-  const duplicateCourse = useDuplicateCourse();
 
   return (
     <div className="space-y-4">

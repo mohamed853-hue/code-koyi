@@ -259,7 +259,7 @@ export default function CoopBossBattlePage() {
     setSelectedAnswer(answer);
     setIsCorrect(correct);
 
-    let updates: Partial<CoopBattle> = {};
+    const updates: Partial<CoopBattle> = {};
     
     if (correct) {
       setBossShaking(true);

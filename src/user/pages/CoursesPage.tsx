@@ -22,6 +22,7 @@ export default function CoursesPage() {
   const { data: lessons, isLoading: lessonsLoading } = useUserLessons();
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedLanguage, setSelectedLanguage] = useState<string | null>(null);
+  const [bannerVisible, setBannerVisible] = useState(true);
 
   const targetLang = localStorage.getItem('koyi_target_lang') || 'ta';
 
@@ -75,18 +76,23 @@ export default function CoursesPage() {
 
   if (coursesLoading || lessonsLoading) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary" />
+      <div className="min-h-dvh bg-[radial-gradient(ellipse_at_top,#F6F2EA_0%,#E9E2D4_58%,#DFD6C5_100%)] flex items-center justify-center">
+        <div className="animate-spin rounded-full h-10 w-10 border-2 border-[#0F4D37]/20 border-t-[#0F4D37]" />
       </div>
     );
   }
 
+  const headerOffset = bannerVisible ? 90 : 54;
+
   return (
-    <div className="min-h-screen bg-background pb-24">
-      <GameHeader />
+    <div className="min-h-dvh bg-[radial-gradient(ellipse_at_top,#F6F2EA_0%,#E9E2D4_58%,#DFD6C5_100%)] pb-24">
+      <GameHeader onBannerVisibilityChange={setBannerVisible} />
       
       {/* Search Header */}
-      <div className="sticky top-0 z-10 bg-background/95 backdrop-blur-sm border-b border-border px-4 py-4">
+      <div
+        className="sticky z-10 bg-[#F6F2EA]/92 backdrop-blur-md border-b border-[#0F4D37]/12 px-4 py-4 transition-[top,margin] duration-300"
+        style={{ top: headerOffset, marginTop: headerOffset }}
+      >
         <div className="relative">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
           <Input

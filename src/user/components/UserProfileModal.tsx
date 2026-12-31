@@ -1,6 +1,6 @@
 import { motion, AnimatePresence } from 'framer-motion';
 import { Trophy, Flame, Zap, Medal, Star, User, UserPlus, X, Crown, Sparkles, Target, BookOpen, Globe } from 'lucide-react';
-import { Dialog, DialogContent } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { useAuth } from '@/hooks/useAuth';
@@ -45,9 +45,8 @@ export function UserProfileModal({ isOpen, onClose, userProfile }: UserProfileMo
   };
 
   const getNextLeague = (xp: number) => {
-    const currentIndex = LEAGUES.findIndex(l => xp < l.minXp) - 1;
-    if (currentIndex < LEAGUES.length - 1) return LEAGUES[currentIndex + 1];
-    return null;
+    const nextIndex = LEAGUES.findIndex(l => xp < l.minXp);
+    return nextIndex === -1 ? null : LEAGUES[nextIndex];
   };
 
   // Check if already friends
@@ -259,6 +258,12 @@ export function UserProfileModal({ isOpen, onClose, userProfile }: UserProfileMo
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent className="max-w-sm p-0 overflow-hidden bg-gradient-to-b from-background to-muted/30 border-none max-h-[90vh] overflow-y-auto">
+        <DialogTitle className="sr-only">
+          Profil de {userProfile.display_name || 'Anonyme'}
+        </DialogTitle>
+        <DialogDescription className="sr-only">
+          Statistiques, langues apprises et progression de {userProfile.display_name || 'Anonyme'}.
+        </DialogDescription>
         {/* Header with gradient */}
         <motion.div
           initial={{ opacity: 0, y: -20 }}
@@ -358,7 +363,7 @@ export function UserProfileModal({ isOpen, onClose, userProfile }: UserProfileMo
                 Langues en apprentissage
               </h3>
               <div className="flex flex-wrap gap-2">
-                {userLanguages.map((lang: any, index: number) => (
+                {userLanguages.map((lang, index: number) => (
                   <motion.div
                     key={lang.id}
                     initial={{ scale: 0, opacity: 0 }}
@@ -505,7 +510,7 @@ export function UserProfileModal({ isOpen, onClose, userProfile }: UserProfileMo
                 Succès ({userBadges.length})
               </h3>
               <div className="flex gap-2 flex-wrap">
-                {userBadges.slice(0, 8).map((ub: any, index: number) => (
+                {userBadges.slice(0, 8).map((ub, index: number) => (
                   <motion.div
                     key={ub.id}
                     initial={{ scale: 0, rotate: -180 }}

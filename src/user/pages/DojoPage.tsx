@@ -16,6 +16,7 @@ export default function DojoPage() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [showFriendsProgress, setShowFriendsProgress] = useState(false);
+  const [bannerVisible, setBannerVisible] = useState(true);
 
   const {
     errors,
@@ -29,11 +30,16 @@ export default function DojoPage() {
     getFriendCourseProgress,
   } = useDojoData(user?.id);
 
-  return (
-    <div className="min-h-screen bg-gradient-to-b from-purple-50 to-background">
-      <GameHeader />
+  const headerOffset = bannerVisible ? 90 : 54;
 
-      <div className="pt-20 px-4 pb-28 overflow-y-auto" style={{ minHeight: 'calc(100vh - 70px)' }}>
+  return (
+    <div className="min-h-dvh bg-[radial-gradient(ellipse_at_top,#F6F2EA_0%,#E9E2D4_58%,#DFD6C5_100%)]">
+      <GameHeader onBannerVisibilityChange={setBannerVisible} />
+
+      <div
+        className="px-4 pb-28 overflow-y-auto transition-[padding] duration-300"
+        style={{ minHeight: '100dvh', paddingTop: headerOffset + 18 }}
+      >
         <DojoHeader />
 
         <DojoErrorStats

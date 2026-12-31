@@ -104,6 +104,7 @@ export default function ShopPage() {
   const [xpBoostActive, setXpBoostActive] = useState(false);
   const [boostTimeRemaining, setBoostTimeRemaining] = useState<string | null>(null);
   const [purchasedAvatars, setPurchasedAvatars] = useState<string[]>([]);
+  const [bannerVisible, setBannerVisible] = useState(true);
 
   useEffect(() => {
     setPurchasedAvatars(getPurchasedAvatars());
@@ -174,11 +175,16 @@ export default function ShopPage() {
     }
   };
 
+  const headerOffset = bannerVisible ? 90 : 54;
+
   return (
-    <div className="min-h-screen bg-gradient-to-b from-blue-50 to-background dark:from-blue-950/20 dark:to-background">
-      <GameHeader />
+    <div className="min-h-dvh bg-[radial-gradient(ellipse_at_top,#F6F2EA_0%,#E9E2D4_58%,#DFD6C5_100%)]">
+      <GameHeader onBannerVisibilityChange={setBannerVisible} />
       
-      <div className="pt-20 px-4 pb-28 overflow-y-auto" style={{ minHeight: 'calc(100vh - 70px)' }}>
+      <div
+        className="px-4 pb-28 overflow-y-auto transition-[padding] duration-300"
+        style={{ minHeight: '100dvh', paddingTop: headerOffset + 18 }}
+      >
         {/* Back Button */}
         <motion.button
           initial={{ opacity: 0, x: -20 }}

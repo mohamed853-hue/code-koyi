@@ -43,6 +43,7 @@ export default function ProfilePage() {
   const [showFriendsList, setShowFriendsList] = useState(false);
   const [showResetModal, setShowResetModal] = useState(false);
   const [isResetting, setIsResetting] = useState(false);
+  const [bannerVisible, setBannerVisible] = useState(true);
 
   // Use custom hook for all profile data
   const {
@@ -199,17 +200,22 @@ export default function ProfilePage() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gradient-to-b from-primary/10 to-background">
-        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+      <div className="min-h-dvh flex items-center justify-center bg-[radial-gradient(ellipse_at_top,#F6F2EA_0%,#E9E2D4_58%,#DFD6C5_100%)]">
+        <Loader2 className="w-8 h-8 animate-spin text-[#0F4D37]" />
       </div>
     );
   }
 
-  return (
-    <div className="min-h-screen bg-gradient-to-b from-primary/10 via-background to-background">
-      <GameHeader />
+  const headerOffset = bannerVisible ? 90 : 54;
 
-      <div className="pt-20 px-4 pb-28 overflow-y-auto" style={{ minHeight: 'calc(100vh - 70px)' }}>
+  return (
+    <div className="min-h-dvh bg-[radial-gradient(ellipse_at_top,#F6F2EA_0%,#E9E2D4_58%,#DFD6C5_100%)]">
+      <GameHeader onBannerVisibilityChange={setBannerVisible} />
+
+      <div
+        className="px-4 pb-28 overflow-y-auto transition-[padding] duration-300"
+        style={{ minHeight: '100dvh', paddingTop: headerOffset + 16 }}
+      >
         {/* Theme Toggle and Notifications moved here */}
         <div className="flex items-center justify-end gap-2 mb-4">
           <NotificationBell />
