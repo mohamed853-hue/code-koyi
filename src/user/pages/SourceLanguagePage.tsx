@@ -118,7 +118,11 @@ export default function SourceLanguagePage() {
       {/* Languages List */}
       <div className="flex-1 px-6 py-4 overflow-y-auto pb-8">
         <div className="space-y-3">
-          {activeLanguages.map((lang, index) => (
+          {activeLanguages.length === 0 ? (
+            <p className="py-8 text-center text-muted-foreground">
+              Aucune langue n'est disponible pour le moment. Revenez bientôt !
+            </p>
+          ) : activeLanguages.map((lang, index) => (
             <motion.button
               key={lang.code}
               initial={{ opacity: 0, x: -20 }}

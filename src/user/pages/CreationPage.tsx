@@ -374,10 +374,11 @@ const addLesson = () => {
         toast.error('Aucun audio enregistré');
         return;
       }
+      if (!user) throw new Error('Vous devez être connecté pour envoyer un audio.');
       
       console.log('Uploading audio blob:', audioBlob.size, 'bytes, type:', audioBlob.type);
       
-      const fileName = `user-audio/${user?.id}/${Date.now()}.webm`;
+      const fileName = `${user.id}/user-audio/${Date.now()}.webm`;
       const { data: uploadData, error: uploadError } = await supabase.storage
         .from('audio-files')
         .upload(fileName, audioBlob, {

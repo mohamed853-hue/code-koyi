@@ -1,23 +1,28 @@
-# Welcome to your Lovable project
+# Koyi Admin Studio
 
-## Project info
+## Configuration Supabase
 
-## Interfaces séparées
+1. Copiez `.env.example` vers `.env.local`, puis renseignez l’URL Supabase et la clé publishable du projet.
+2. Ouvrez `supabase/setup.sql` dans le SQL Editor et exécutez le script complet. Il est réexécutable pour le schéma Koyi : tables existantes conservées, politiques et triggers nommés recréés. Il n’insère pas de cours, langues ni statistiques de démonstration. Il ne corrige pas automatiquement un schéma existant incompatible.
+3. Créez le compte administrateur dans **Authentication → Users**. Pour tester avec une adresse qui ne reçoit pas de courrier, désactivez temporairement la confirmation des e-mails dans les paramètres du fournisseur Email. Réactivez-la ensuite avec un fournisseur e-mail configuré.
+4. Après la création du compte, copiez la requête commentée à la fin de `supabase/setup.sql`, remplacez `ADMIN_EMAIL_HERE` par son e-mail, puis exécutez-la dans le SQL Editor. Cela attribue le rôle admin; l’inscription publique ne peut pas se donner ce rôle.
+5. Pour ajouter les cours de base dans les deux sens, exécutez `supabase/cours_debutant_fr_en.sql`. Ce fichier ajoute aussi les langues français et anglais si elles n’existent pas.
+6. Lancez `npm install`, puis `npm run dev`.
 
-L’application peut être lancée en deux interfaces indépendantes :
+Les interfaces partagent le même projet Supabase :
 
-- Interface utilisateur : `npm run dev:user` puis http://localhost:5173/app
-- Interface administrateur : `npm run dev:admin` puis http://localhost:5174/admin
+- Utilisateur : http://localhost:5173/app
+- Administrateur : http://localhost:5173/admin
 
-Le lancement classique reste disponible avec `npm run dev`.
+Ajoutez et activez les langues dans l’admin avant de créer des cours. Seules les langues enregistrées et actives dans Supabase sont proposées.
 
-## Comptes locaux
+Dans `supabase/setup.sql`, chaque bloc `TABLE PURPOSE` explique à quoi sert la table correspondante. `auth.users` conserve les identifiants; `public.user_profiles` conserve uniquement le profil applicatif.
 
-- Utilisateur : `koyi.demo.user@gmail.com`
-- Administrateur : `koyi.demo.admin@gmail.com`
-- Mot de passe commun : `Koyi2026!Demo`
+Ne placez jamais la clé `service_role` dans les variables `VITE_` ou dans le navigateur. L’application utilise uniquement la clé publishable; les autorisations sont contrôlées par RLS.
 
-Les comptes et leurs données sont conservés uniquement dans `localStorage`, sans serveur ni base de données.
+## Variables d’environnement
+
+`VITE_SUPABASE_URL` et `VITE_SUPABASE_PUBLISHABLE_KEY` sont nécessaires au démarrage. `.env.local` est ignoré par Git; ne partagez pas ses valeurs.
 
 **URL**: https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID
 

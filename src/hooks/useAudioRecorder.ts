@@ -169,11 +169,17 @@ export function useAudioRecorder() {
         : audioBlob.type.includes('ogg')
           ? 'ogg'
           : 'webm';
-      const finalFileName = fileName || `audio_${Date.now()}.${extension}`;
+      const { data: { user }, error: userError } = await supabase.auth.getUser();
+      if (userError) throw userError;
+      if (!user) throw new Error('Vous devez être connecté pour envoyer un audio.');
+
+      const requestedName = fileName?.split(/[\\/]/).pop();
+      const finalFileName = requestedName || `audio_${Date.now()}.${extension}`;
+      const filePath = `${user.id}/${finalFileName}`;
       
       const { data, error } = await supabase.storage
         .from('audio-files')
-        .upload(finalFileName, audioBlob, {
+        .upload(filePath, audioBlob, {
           contentType: audioBlob.type,
           upsert: true,
         });

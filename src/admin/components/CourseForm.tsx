@@ -17,6 +17,7 @@ interface CourseFormProps {
 export default function CourseForm({ onSuccess }: CourseFormProps) {
   const [title, setTitle] = useState('');
   const [languageCode, setLanguageCode] = useState<string>('');
+  const [sourceLanguage, setSourceLanguage] = useState<string>('');
   const [level, setLevel] = useState<LevelType>(LEVELS[0]);
   const [description, setDescription] = useState('');
   const [exerciseType, setExerciseType] = useState<ExerciseType>('multiple_choice');
@@ -26,21 +27,23 @@ export default function CourseForm({ onSuccess }: CourseFormProps) {
 
   const activeLanguages = languages?.filter(l => l.is_active) || [];
 
-  // Set default language when languages load
+  // Set default languages when the admin-managed list loads
   useEffect(() => {
-    if (activeLanguages.length > 0 && !languageCode) {
-      setLanguageCode(activeLanguages[0].code);
+    const firstActiveLanguage = languages?.find(language => language.is_active);
+    if (firstActiveLanguage) {
+      setLanguageCode(current => current || firstActiveLanguage.code);
+      setSourceLanguage(current => current || firstActiveLanguage.code);
     }
-  }, [activeLanguages, languageCode]);
+  }, [languages]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!title.trim() || !languageCode) return;
+    if (!title.trim() || !languageCode || !sourceLanguage) return;
 
     await createCourse.mutateAsync({
       title,
       language_code: languageCode,
-      source_language: 'fr',
+      source_language: sourceLanguage,
       level,
       description: description || null,
     });
@@ -68,7 +71,37 @@ export default function CourseForm({ onSuccess }: CourseFormProps) {
           <div>
             <label className="block text-sm font-medium mb-2 flex items-center gap-2">
               <Globe className="w-4 h-4" />
-              Langue
+              Langue source
+            </label>
+            {languagesLoading ? (
+              <div className="flex items-center gap-2 text-muted-foreground">
+                <Loader2 className="w-4 h-4 animate-spin" />
+                Chargement des langues...
+              </div>
+            ) : activeLanguages.length === 0 ? (
+              <div className="text-sm text-muted-foreground bg-muted p-3 rounded-xl">
+                Aucune langue active. Ajoutez des langues dans l'onglet "Langues".
+              </div>
+            ) : (
+              <select
+                value={sourceLanguage}
+                onChange={(e) => setSourceLanguage(e.target.value)}
+                className="w-full h-11 rounded-2xl border-2 border-input bg-background px-4"
+                required
+              >
+                {activeLanguages.map((lang) => (
+                  <option key={lang.code} value={lang.code}>
+                    {lang.flag_emoji || '🏳️'} {lang.name} ({lang.code.toUpperCase()})
+                  </option>
+                ))}
+              </select>
+            )}
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium mb-2 flex items-center gap-2">
+              <Globe className="w-4 h-4" />
+              Langue à apprendre
             </label>
             {languagesLoading ? (
               <div className="flex items-center gap-2 text-muted-foreground">

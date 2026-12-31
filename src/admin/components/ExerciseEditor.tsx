@@ -200,7 +200,11 @@ export default function ExerciseEditor({ courseId, courseTitle, onBack }: Exerci
         : mimeType.includes('ogg')
           ? 'ogg'
           : 'webm';
-      const fileName = `admin_audio_${Date.now()}.${extension}`;
+      const { data: { user }, error: userError } = await supabase.auth.getUser();
+      if (userError) throw userError;
+      if (!user) throw new Error('Vous devez être connecté pour envoyer un audio.');
+
+      const fileName = `${user.id}/admin_audio_${Date.now()}.${extension}`;
       const { data, error } = await supabase.storage
         .from('audio-files')
         .upload(fileName, blob, { contentType: mimeType, upsert: true });
@@ -230,7 +234,11 @@ export default function ExerciseEditor({ courseId, courseTitle, onBack }: Exerci
     setIsUploading(true);
     try {
       const extension = file.name.split('.').pop() || 'mp3';
-      const fileName = `admin_audio_${Date.now()}.${extension}`;
+      const { data: { user }, error: userError } = await supabase.auth.getUser();
+      if (userError) throw userError;
+      if (!user) throw new Error('Vous devez être connecté pour envoyer un audio.');
+
+      const fileName = `${user.id}/admin_audio_${Date.now()}.${extension}`;
       const { data, error } = await supabase.storage
         .from('audio-files')
         .upload(fileName, file, { contentType: file.type, upsert: true });

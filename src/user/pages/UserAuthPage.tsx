@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { useAuth } from '@/hooks/useAuth';
+import { useAdminCheck } from '@/hooks/useAdminCheck';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
@@ -12,12 +13,6 @@ import koyiIcon from '@/assets/koyi-icon.png';
 const emailSchema = z.string().email('Email invalide');
 const passwordSchema = z.string().min(6, 'Le mot de passe doit contenir au moins 6 caractères');
 
-// Admin emails that cannot use the user app
-const BLOCKED_ADMIN_EMAILS = [
-  'koyi.ad@gmail.com',
-  'koyi.demo.admin@gmail.com',
-];
-
 export default function UserAuthPage() {
   const [isLogin, setIsLogin] = useState(true);
   const [email, setEmail] = useState('');
@@ -26,11 +21,17 @@ export default function UserAuthPage() {
   const [errors, setErrors] = useState<{ email?: string; password?: string }>({});
   
   const { signIn, signUp, user, loading } = useAuth();
+  const { isAdmin, loading: adminLoading } = useAdminCheck();
   const navigate = useNavigate();
   const { toast } = useToast();
 
   useEffect(() => {
-    if (!loading && user) {
+    if (!loading && !adminLoading && user) {
+      if (isAdmin) {
+        navigate('/admin');
+        return;
+      }
+
       // Check if user has language preferences
       const hasLanguagePrefs = localStorage.getItem('koyi_source_lang');
       if (hasLanguagePrefs) {
@@ -40,7 +41,7 @@ export default function UserAuthPage() {
         navigate('/app/welcome');
       }
     }
-  }, [user, loading, navigate]);
+  }, [user, loading, adminLoading, isAdmin, navigate]);
 
   const validateForm = () => {
     const newErrors: { email?: string; password?: string } = {};
@@ -48,11 +49,6 @@ export default function UserAuthPage() {
     const emailResult = emailSchema.safeParse(email);
     if (!emailResult.success) {
       newErrors.email = emailResult.error.errors[0].message;
-    }
-    
-    // Block admin emails from using the user app
-    if (BLOCKED_ADMIN_EMAILS.includes(email.toLowerCase().trim())) {
-      newErrors.email = 'Ce compte ne peut pas être utilisé ici';
     }
     
     const passwordResult = passwordSchema.safeParse(password);
@@ -95,7 +91,7 @@ export default function UserAuthPage() {
           });
         }
       } else {
-        const { error } = await signUp(email, password);
+        const { error, emailConfirmationRequired } = await signUp(email, password);
         if (error) {
           if (error.message.includes('already registered')) {
             toast({
@@ -113,7 +109,9 @@ export default function UserAuthPage() {
         } else {
           toast({
             title: "Compte créé ! 🎉",
-            description: "Bienvenue sur Koyi !",
+            description: emailConfirmationRequired
+              ? "Vérifiez votre boîte e-mail pour confirmer le compte avant de vous connecter."
+              : "Bienvenue sur Koyi !",
           });
         }
       }

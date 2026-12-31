@@ -150,8 +150,8 @@ function useLanguageStats() {
       });
 
       // Calculate XP and lessons per language
-      const courseLanguageMap = new Map(courses?.map(c => [c.id, c.language_code]) || []);
-      const lessonCourseMap = new Map(lessons?.map(l => [l.id, l.course_id]) || []);
+      const courseLanguageMap = new Map<string, string>(courses?.map(c => [c.id, c.language_code]) || []);
+      const lessonCourseMap = new Map<string, string>(lessons?.map(l => [l.id, l.course_id]) || []);
       const usersByLanguage = new Map<string, Set<string>>();
 
       lessonProgress?.forEach(progress => {

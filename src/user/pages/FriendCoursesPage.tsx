@@ -250,7 +250,9 @@ const addLesson = () => {
 
   const uploadAudio = async (lessonId: string, audioBlob: Blob) => {
     try {
-      const fileName = `friend-courses/${user?.id}/${Date.now()}.webm`;
+      if (!user) throw new Error('Vous devez être connecté pour envoyer un audio.');
+
+      const fileName = `${user.id}/friend-courses/${Date.now()}.webm`;
       const { error } = await supabase.storage
         .from('audio-files')
         .upload(fileName, audioBlob);

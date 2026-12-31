@@ -147,7 +147,11 @@ export default function TargetLanguagePage() {
       <div className="flex-1 px-6 py-4 overflow-y-auto pb-8">
         {availableLanguages.length === 0 ? (
           <div className="text-center py-8 text-muted-foreground">
-            <p>Toutes les langues sont déjà en cours d'apprentissage !</p>
+            <p>
+              {activeLanguages.length === 0
+                ? "Aucune langue n'est disponible pour le moment. Revenez bientôt !"
+                : "Toutes les langues sont déjà en cours d'apprentissage !"}
+            </p>
           </div>
         ) : (
           <div className="space-y-3">

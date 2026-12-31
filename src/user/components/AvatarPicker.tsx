@@ -74,7 +74,7 @@ export function AvatarPicker({ isOpen, onClose, currentAvatar }: AvatarPickerPro
     try {
       const fileExt = file.name.split('.').pop();
       const fileName = `${user.id}-avatar-${Date.now()}.${fileExt}`;
-      const filePath = `avatars/${fileName}`;
+      const filePath = `${user.id}/avatars/${fileName}`;
 
       // Upload to storage
       const { error: uploadError } = await supabase.storage

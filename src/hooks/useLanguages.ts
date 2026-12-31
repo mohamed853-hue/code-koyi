@@ -34,6 +34,8 @@ export function useLanguages() {
       if (error) throw error;
       return data as Language[];
     },
+    refetchInterval: 2000,
+    refetchOnWindowFocus: true,
   });
 }
 
