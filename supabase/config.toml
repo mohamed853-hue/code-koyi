@@ -1,0 +1,19 @@
+project_id = "wzwrgdmxndlndswkaxdo"
+
+[functions.generate-content]
+verify_jwt = true
+
+[functions.generate-course]
+verify_jwt = true
+
+[functions.text-to-speech]
+verify_jwt = false
+
+[functions.distribute-dojo-rewards]
+verify_jwt = false
+
+[functions.collect-daily-stats]
+verify_jwt = false
+
+[functions.check-inactive-users]
+verify_jwt = false
